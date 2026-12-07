@@ -12,13 +12,22 @@ app = App(
 
 # TODO: track new usergroups and check for impersonation
 
+def get_subteam_name(client, subteam_id):
+    groups = client.usergroups_list()['usergroups']
+    groups = {group['id']: group['name'] for group in groups}
+
+    subteam_name = groups.get(subteam_id, subteam_id)
+
+    return subteam_name
+
 # Usergroup members were changed
 @app.event("subteam_members_changed")
-def handle_members_changed(body):
+def handle_members_changed(body, client):
     event = body['event']
+    subteam_id = event.get("subteam_id")
 
     # TODO: use logging for this
-    print(f"""User modified for subteam_id: {event.get("subteam_id")}
+    print(f"""User modified for usergroup: {get_subteam_name(client, subteam_id)}
               Users added: {event.get("added_users", [])}
               Users removed: {event.get("removed_users", [])}""")
 
