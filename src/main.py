@@ -24,12 +24,17 @@ def get_subteam_name(client, subteam_id):
 @app.event("subteam_members_changed")
 def handle_members_changed(body, client):
     event = body['event']
+
     subteam_id = event.get("subteam_id")
+    subteam_name = get_subteam_name(client, subteam_id)
+
+    added_users = event.get("added_users", [])
+    removed_users = event.get("removed_users", [])
 
     # TODO: use logging for this
-    print(f"""User modified for usergroup: {get_subteam_name(client, subteam_id)}
-              Users added: {event.get("added_users", [])}
-              Users removed: {event.get("removed_users", [])}""")
+    print(f"""User modified for usergroup: {subteam_name}
+              Users added: {added_users}
+              Users removed: {removed_users}""")
 
 if __name__ == "__main__":
     SocketModeHandler(app, os.environ["SLACK_APP_TOKEN"]).start()
