@@ -1,0 +1,19 @@
+from slack_bolt import App
+import os
+
+app = App(
+    token=os.environ["SLACK_BOT_TOKEN"],
+    signing_secret=os.environ["SLACK_SIGNING_SECRET"]
+)
+
+# TODO: track new usergroups and check for impersonation
+
+# Usergroup members were changed
+@app.event("subteam_members_changed")
+def handle_members_changed(body):
+    event = body['event']
+
+    # TODO: use logging for this
+    print(f"""User modified for subteam_id: {event.get("subteam_id")}
+              Users added: {event.get("added_users", [])}
+              Users removed: {event.get("removed_users", [])}""")
