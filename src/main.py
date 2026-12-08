@@ -1,13 +1,14 @@
 from slack_bolt import App
 from slack_bolt.adapter.socket_mode import SocketModeHandler
 from slack_sdk import WebClient
+from slack_sdk.audit_logs import AuditLogsClient
 
 from dotenv import load_dotenv
 from typing import Any
 
 import os
+import time
 import logging
-
 
 logging.basicConfig(level=logging.INFO, 
                     format="[%(asctime)s] [%(name)s] %(levelname)s: %(message)s",
@@ -23,6 +24,8 @@ app = App(
     signing_secret=os.environ["SLACK_SIGNING_SECRET"]
 )
 
+audit_client = AuditLogsClient(token=os.environ["SLACK_USER_TOKEN"])
+
 # TODO: track new usergroups and check for impersonation
 
 # It makes up some bullshit error when I type client as WebClient so I give up
@@ -33,6 +36,27 @@ def get_subteam_name(client: Any, subteam_id: str) -> str:
     subteam_name: str = groups.get(subteam_id, subteam_id)
 
     return subteam_name
+
+def get_action_actor(subteam_id: str, timestamp: int, changed_users: list) -> str | None:
+    # Let audit index the event
+    time.sleep(2)
+
+    audit_resp = audit_client.logs(oldest=timestamp - 10, latest=timestamp + 12, action='usergroup_updated', limit=20)
+    audit_logs = audit_resp.body.get('entries', []) # type: ignore i wish i hadn't enabled type cheking
+
+    actor = None
+    
+    for log in audit_logs:
+        entity = str(log.get('entity', ""))
+        details = str(log.get('details', ""))
+
+        # If the event is for our usergroup
+        if subteam_id in entity:
+            # If any changed users show up in event details
+            if any(user in details for user in changed_users):
+                actor = log.get('actor')
+
+    return actor
 
 def revert_unauthorized_action(subteam_id: str, added_users: list, removed_users: list, client: WebClient) -> None:
     # Get subteam current members
@@ -52,12 +76,15 @@ def revert_unauthorized_action(subteam_id: str, added_users: list, removed_users
 @app.event("subteam_members_changed")
 def handle_members_changed(body: dict, client: WebClient) -> None:
     event = body['event']
+    event_timestamp = event.get("date_update")
 
     subteam_id: str = event.get("subteam_id")
     subteam_name: str = get_subteam_name(client, subteam_id)
 
     added_users: list = event.get("added_users", [])
     removed_users: list = event.get("removed_users", [])
+
+    actor = get_action_actor(subteam_id, event_timestamp, added_users+removed_users)
 
     # debug: testing reversion
     if subteam_id == "S0CDTU9HV3K":
