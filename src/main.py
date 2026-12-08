@@ -72,7 +72,7 @@ def revert_unauthorized_action(subteam_id: str, added_users: list, removed_users
         members.difference_update(added_users)
     if removed_users:
         # If the bad actor removed members, readd them
-        members.update(added_users)
+        members.update(removed_users)
 
     client.usergroups_users_update(usergroup=subteam_id, users=list(members))
 
@@ -97,7 +97,7 @@ def handle_members_changed(body: dict, client: WebClient) -> None:
             pass
         revert_unauthorized_action(subteam_id, added_users, removed_users, all_members, client)
         logger.info(f"Reverted unauthorized action by {actor}")
-        
+
     # TODO: use logging for this
     logger.info(f"""User modified for usergroup: {subteam_name}
               Users added: {added_users}
