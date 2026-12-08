@@ -37,6 +37,11 @@ def get_subteam_name(client: Any, subteam_id: str) -> str:
 
     return subteam_name
 
+def get_subteam_users(subteam_id: str, client: WebClient) -> list:
+    members = client.usergroups_users_list(usergroup=subteam_id)['users']
+
+    return members # type: ignore i'm too tired for this typing bullshit it works alright
+
 def get_action_actor(subteam_id: str, timestamp: int, changed_users: list) -> str | None:
     # Let audit index the event
     time.sleep(2)
