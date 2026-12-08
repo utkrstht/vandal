@@ -63,10 +63,9 @@ def get_action_actor(subteam_id: str, timestamp: int, changed_users: list) -> st
 
     return actor
 
-def revert_unauthorized_action(subteam_id: str, added_users: list, removed_users: list, client: WebClient) -> None:
+def revert_unauthorized_action(subteam_id: str, added_users: list, removed_users: list, all_members: list, client: WebClient) -> None:
     # Get subteam current members
-    members = client.usergroups_users_list(usergroup=subteam_id)['users']
-    members = set(members) # type: ignore
+    members = set(all_members) # type: ignore
 
     if added_users:
         # If the bad actor added members, remove them
@@ -80,12 +79,13 @@ def revert_unauthorized_action(subteam_id: str, added_users: list, removed_users
 # Usergroup members were changed
 @app.event("subteam_members_changed")
 def handle_members_changed(body: dict, client: WebClient) -> None:
-    event = body['event']
-    event_timestamp = event.get("date_update")
+    event = body['event'] # if I try to type this as a dict it cries and i'm not figuring this out ok
+    event_timestamp: int = event.get("date_update")
 
     subteam_id: str = event.get("subteam_id")
     subteam_name: str = get_subteam_name(client, subteam_id)
 
+    all_members: list = get_subteam_users(subteam_id, client)
     added_users: list = event.get("added_users", [])
     removed_users: list = event.get("removed_users", [])
 
@@ -93,7 +93,7 @@ def handle_members_changed(body: dict, client: WebClient) -> None:
 
     # debug: testing reversion
     if subteam_id == "S0CDTU9HV3K":
-        revert_unauthorized_action(subteam_id, added_users, removed_users, client)
+        revert_unauthorized_action(subteam_id, added_users, removed_users, all_members, client)
 
     # TODO: use logging for this
     logger.info(f"""User modified for usergroup: {subteam_name}
