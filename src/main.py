@@ -21,6 +21,7 @@ last_actor = {}
 
 SLACK_BOT_TOKEN = os.environ['SLACK_BOT_TOKEN']
 SLACK_SIGNING_SECRET = os.environ['SLACK_SIGNING_SECRET']
+VANDAL_SLACK_ID = os.environ['VANDAL_SLACK_ID']
 
 load_dotenv()
 
@@ -85,7 +86,7 @@ def handle_members_changed(body: dict, client: WebClient) -> None:
 
     # debug: testing reversion
     if subteam_id == "S0CDTU9HV3K":
-        if actor in all_members and actor not in added_users :
+        if actor in all_members and actor not in added_users and actor == VANDAL_SLACK_ID:
             pass
         revert_unauthorized_action(subteam_id, added_users, removed_users, all_members, client)
         logger.info(f"Reverted unauthorized action by {actor}")
