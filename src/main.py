@@ -19,11 +19,14 @@ logger = logging.getLogger(__name__)
 # Contains the last actors of usergroups edited after the bot runs
 last_actor = {}
 
+SLACK_BOT_TOKEN = os.environ['SLACK_BOT_TOKEN']
+SLACK_SIGNING_SECRET = os.environ['SLACK_SIGNING_SECRET']
+
 load_dotenv()
 
 app = App(
-    token=os.environ["SLACK_BOT_TOKEN"],
-    signing_secret=os.environ["SLACK_SIGNING_SECRET"]
+    token=SLACK_BOT_TOKEN,
+    signing_secret=SLACK_SIGNING_SECRET
 )
 
 # TODO: track new usergroups and check for impersonation
@@ -70,7 +73,6 @@ def update_last_actor(body: dict, client: WebClient) -> None:
 @app.event("subteam_members_changed")
 def handle_members_changed(body: dict, client: WebClient) -> None:
     event = body['event'] # if I try to type this as a dict it cries and i'm not figuring this out ok
-    event_timestamp: int = event.get("date_update")
 
     subteam_id: str = event.get("subteam_id")
     subteam_name: str = get_subteam_name(client, subteam_id)
@@ -83,7 +85,7 @@ def handle_members_changed(body: dict, client: WebClient) -> None:
 
     # debug: testing reversion
     if subteam_id == "S0CDTU9HV3K":
-        if actor in all_members and actor not in added_users:
+        if actor in all_members and actor not in added_users :
             pass
         revert_unauthorized_action(subteam_id, added_users, removed_users, all_members, client)
         logger.info(f"Reverted unauthorized action by {actor}")
