@@ -5,7 +5,7 @@ from slack_sdk import WebClient
 from dotenv import load_dotenv
 
 from tracking import get_subteam_name, get_subteam_users, get_action_actor
-from reversion import revert_unauthorized_action
+from reversion import revert_unauthorized_action, warn_unauthorized_user
 from database import init_db, add_usergroup
 
 import os
@@ -42,14 +42,17 @@ def add_usergroup_to_protectlist(ack, respond, command):
     ack()
 
     usergroup_id = command.get('text')
+    actor = command.get('user_id')
     if not usergroup_id:
         respond("Please provide a usergroup ID!")
 
     resp = add_usergroup(db_conn, protect_list, usergroup_id)
     if resp:
         respond("Added usergroup ID to protect list")
+        logger.info(f"{actor} added {usergroup_id} to protect list")
     else:
         respond("Failed to add usergroup ID")
+        logger.error(f"{actor} tried to add {usergroup_id} to protect list but failed")
 
 # Get actor for subteam_members_changed
 @app.event("subteam_updated")
@@ -77,6 +80,8 @@ def handle_members_changed(body: dict, client: WebClient) -> None:
             pass
         else:
             revert_unauthorized_action(subteam_id, added_users, removed_users, all_members, client)
+            if actor:
+                warn_unauthorized_user(client, actor, subteam_id)
             logger.info(f"Reverted unauthorized action by {actor}")
 
     # TODO: use logging for this
