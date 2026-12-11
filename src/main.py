@@ -3,10 +3,11 @@ from slack_bolt.adapter.socket_mode import SocketModeHandler
 from slack_sdk import WebClient
 
 from dotenv import load_dotenv
-from typing import Any
+
+from tracking import get_subteam_name, get_subteam_users, get_action_actor
+from reversion import revert_unauthorized_action
 
 import os
-import time
 import logging
 
 logging.basicConfig(level=logging.INFO, 
@@ -32,38 +33,6 @@ app = App(
 
 # TODO: track new usergroups and check for impersonation
 
-# It makes up some bullshit error when I type client as WebClient so I give up
-def get_subteam_name(client: Any, subteam_id: str) -> str:
-    groups: dict = client.usergroups_list()['usergroups']
-    groups = {group['id']: group['name'] for group in groups}
-
-    subteam_name: str = groups.get(subteam_id, subteam_id)
-
-    return subteam_name
-
-def get_subteam_users(subteam_id: str, client: WebClient) -> list:
-    members = client.usergroups_users_list(usergroup=subteam_id)['users']
-
-    return members # type: ignore i'm too tired for this typing bullshit it works alright
-
-def get_action_actor(subteam_id: str) -> str | None:
-    # Wait for subteam_updated to update
-    time.sleep(1)
-    return last_actor.get(subteam_id)
-
-def revert_unauthorized_action(subteam_id: str, added_users: list, removed_users: list, all_members: list, client: WebClient) -> None:
-    # Get subteam current members
-    members = set(all_members) # type: ignore
-
-    if added_users:
-        # If the bad actor added members, remove them
-        members.difference_update(added_users)
-    if removed_users:
-        # If the bad actor removed members, readd them
-        members.update(removed_users)
-
-    client.usergroups_users_update(usergroup=subteam_id, users=list(members))
-
 # Get actor for subteam_members_changed
 @app.event("subteam_updated")
 def update_last_actor(body: dict, client: WebClient) -> None:
@@ -82,7 +51,7 @@ def handle_members_changed(body: dict, client: WebClient) -> None:
     added_users: list = event.get("added_users", [])
     removed_users: list = event.get("removed_users", [])
 
-    actor = get_action_actor(subteam_id)
+    actor = get_action_actor(subteam_id, last_actor)
 
     # debug: testing reversion
     if subteam_id == "S0CDTU9HV3K":
