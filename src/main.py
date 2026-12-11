@@ -22,6 +22,9 @@ load_dotenv()
 # Contains the last actors of usergroups edited after the bot runs
 last_actor = {}
 
+# Protected usergroups
+protect_list = []
+
 SLACK_BOT_TOKEN = os.environ['SLACK_BOT_TOKEN']
 SLACK_SIGNING_SECRET = os.environ['SLACK_SIGNING_SECRET']
 VANDAL_SLACK_ID = os.environ['VANDAL_SLACK_ID']
@@ -32,6 +35,16 @@ app = App(
 )
 
 # TODO: track new usergroups and check for impersonation
+
+@app.command("protect")
+def add_usergroup_to_protectlist(ack, respond, command):
+    ack()
+
+    usergroup_id = command.get('text')
+    if not usergroup_id:
+        respond("Please provide a usergroup ID!")
+
+    protect_list.append(usergroup_id)
 
 # Get actor for subteam_members_changed
 @app.event("subteam_updated")
@@ -54,7 +67,7 @@ def handle_members_changed(body: dict, client: WebClient) -> None:
     actor = get_action_actor(subteam_id, last_actor)
 
     # debug: testing reversion
-    if subteam_id == "S0CDTU9HV3K":
+    if subteam_id in protect_list:
         if (actor in all_members and actor not in added_users) or actor in removed_users or actor == VANDAL_SLACK_ID:
             pass
         else:
