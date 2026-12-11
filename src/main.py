@@ -86,7 +86,7 @@ def handle_members_changed(body: dict, client: WebClient) -> None:
 
     # debug: testing reversion
     if subteam_id == "S0CDTU9HV3K":
-        if actor in all_members or actor not in added_users or actor in removed_users or actor == VANDAL_SLACK_ID:
+        if (actor in all_members and actor not in added_users) or actor in removed_users or actor == VANDAL_SLACK_ID:
             pass
         else:
             revert_unauthorized_action(subteam_id, added_users, removed_users, all_members, client)
