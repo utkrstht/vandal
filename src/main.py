@@ -16,14 +16,14 @@ logging.basicConfig(level=logging.INFO,
                     ])
 logger = logging.getLogger(__name__)
 
+load_dotenv()
+
 # Contains the last actors of usergroups edited after the bot runs
 last_actor = {}
 
 SLACK_BOT_TOKEN = os.environ['SLACK_BOT_TOKEN']
 SLACK_SIGNING_SECRET = os.environ['SLACK_SIGNING_SECRET']
 VANDAL_SLACK_ID = os.environ['VANDAL_SLACK_ID']
-
-load_dotenv()
 
 app = App(
     token=SLACK_BOT_TOKEN,
