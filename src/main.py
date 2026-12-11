@@ -6,6 +6,7 @@ from dotenv import load_dotenv
 
 from tracking import get_subteam_name, get_subteam_users, get_action_actor
 from reversion import revert_unauthorized_action
+from database import init_db, add_usergroup
 
 import os
 import logging
@@ -22,8 +23,8 @@ load_dotenv()
 # Contains the last actors of usergroups edited after the bot runs
 last_actor = {}
 
-# Protected usergroups
-protect_list = []
+# Load protected usergroups and db connection
+db_conn, protect_list = init_db()
 
 SLACK_BOT_TOKEN = os.environ['SLACK_BOT_TOKEN']
 SLACK_SIGNING_SECRET = os.environ['SLACK_SIGNING_SECRET']
@@ -36,7 +37,7 @@ app = App(
 
 # TODO: track new usergroups and check for impersonation
 
-@app.command("protect")
+@app.command("/protect")
 def add_usergroup_to_protectlist(ack, respond, command):
     ack()
 
@@ -44,7 +45,11 @@ def add_usergroup_to_protectlist(ack, respond, command):
     if not usergroup_id:
         respond("Please provide a usergroup ID!")
 
-    protect_list.append(usergroup_id)
+    resp = add_usergroup(db_conn, protect_list, usergroup_id)
+    if resp:
+        respond("Added usergroup ID to protect list")
+    else:
+        respond("Failed to add usergroup ID")
 
 # Get actor for subteam_members_changed
 @app.event("subteam_updated")
