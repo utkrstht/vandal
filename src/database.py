@@ -17,7 +17,7 @@ def init_db() -> tuple:
 
 def add_usergroup(conn: sqlite3.Connection, cached_ids: set[str], group_id: str) -> bool:
     if group_id in cached_ids:
-        return False
+        return True
 
     with conn:
         conn.execute(
