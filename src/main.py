@@ -70,15 +70,15 @@ def remove_usergroup_from_protectlist(ack, respond, command, client):
         respond("Please provide a usergroup ID!")
         return
 
-    usergroup_members = get_subteam_users(subteam_id=usergroup_id, client=client)
-
-    if actor and actor not in usergroup_members:
-        respond("You are not authorized to remove this usergroup from protect list")
-        return
-
     # I'm so sorry I'm really really sorry
     usergroup_id = usergroup_id.split("|")[0].replace("<", "").replace("!", "").replace("subteam", "").replace("^", "").replace(">", "")
 
+    usergroup_members = get_subteam_users(subteam_id=usergroup_id, client=client)
+    
+    if not actor in usergroup_members:
+        respond("You are not authorized to remove this usergroup from protect list")
+        return
+    
     resp = remove_usergroup(db_conn, protect_list, usergroup_id)
     if resp:
         respond("Removed usergroup ID from protect list")
