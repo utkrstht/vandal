@@ -46,6 +46,7 @@ def add_usergroup_to_protectlist(ack, respond, command):
     actor = command.get('user_id')
     if not usergroup_id:
         respond("Please provide a usergroup ID!")
+        return
 
     # I'm so sorry I'm really really sorry
     usergroup_id = usergroup_id.split("|")[0].replace("<", "").replace("!", "").replace("subteam", "").replace("^", "").replace(">", "")
