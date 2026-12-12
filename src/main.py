@@ -6,7 +6,7 @@ from dotenv import load_dotenv
 
 from tracking import get_subteam_name, get_subteam_users, get_action_actor
 from reversion import revert_unauthorized_action, warn_unauthorized_user
-from database import init_db, add_usergroup
+from database import init_db, add_usergroup, remove_usergroup
 
 import os
 import logging
@@ -58,6 +58,28 @@ def add_usergroup_to_protectlist(ack, respond, command):
     else:
         respond("Failed to add usergroup ID")
         logger.error(f"{actor} tried to add {usergroup_id} to protect list but failed")
+
+@app.command("/unprotect")
+def remove_usergroup_from_protectlist(ack, respond, command):
+    ack()
+
+    usergroup_id = command.get('text')
+    actor = command.get('user_id')
+
+    if not usergroup_id:
+        respond("Please provide a usergroup ID!")
+        return
+
+    # I'm so sorry I'm really really sorry
+    usergroup_id = usergroup_id.split("|")[0].replace("<", "").replace("!", "").replace("subteam", "").replace("^", "").replace(">", "")
+
+    resp = remove_usergroup(db_conn, protect_list, usergroup_id)
+    if resp:
+        respond("Removed usergroup ID from protect list")
+        logger.info(f"{actor} removed {usergroup_id} from protect list")
+    else:
+        respond("Failed to remove usergroup ID")
+        logger.error(f"{actor} tried to remove {usergroup_id} from protect list but failed")
 
 # Get actor for subteam_members_changed
 @app.event("subteam_updated")
