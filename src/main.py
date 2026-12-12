@@ -60,7 +60,7 @@ def add_usergroup_to_protectlist(ack, respond, command):
         logger.error(f"{actor} tried to add {usergroup_id} to protect list but failed")
 
 @app.command("/unprotect")
-def remove_usergroup_from_protectlist(ack, respond, command):
+def remove_usergroup_from_protectlist(ack, respond, command, client):
     ack()
 
     usergroup_id = command.get('text')
@@ -68,6 +68,12 @@ def remove_usergroup_from_protectlist(ack, respond, command):
 
     if not usergroup_id:
         respond("Please provide a usergroup ID!")
+        return
+
+    usergroup_members = get_subteam_users(subteam_id=usergroup_id, client=client)
+
+    if actor and actor not in usergroup_members:
+        respond("You are not authorized to remove this usergroup from protect list")
         return
 
     # I'm so sorry I'm really really sorry
